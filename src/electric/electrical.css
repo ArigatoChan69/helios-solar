@@ -1,0 +1,295 @@
+.el {
+  --el-line: #d7dfe5;
+  --el-blue: #173e69;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.el section {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.el .el-tabs,
+.el-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.el .el-title {
+  justify-content: space-between;
+}
+.el .el-title > * {
+  overflow-wrap: anywhere;
+}
+.el :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+.el p,
+.el dt {
+  line-height: 1.55;
+  color: #4b5c6b;
+  overflow-wrap: anywhere;
+}
+.el h3 {
+  font-size: 15px;
+}
+.el .el-tabs button[aria-pressed="true"] {
+  background: #263746;
+  color: white;
+  border-color: #263746;
+}
+.el .el-tabs a {
+  padding: 6px;
+}
+.el a {
+  color: #16548c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.el-fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.el .el-fields > div {
+  padding: 9px 0;
+  border-top: 1px solid var(--el-line);
+}
+.el dd {
+  font-weight: 650;
+}
+.el label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 12px;
+  color: #4b5c6b;
+  white-space: normal;
+}
+.el label.el-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.el label :is(input:not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  background: #fff;
+  color: #172330;
+  border: 1px solid #bfccd6;
+  border-radius: 6px;
+  padding: 8px;
+  min-height: 36px;
+  text-overflow: ellipsis;
+}
+.el label input[type="checkbox"] {
+  accent-color: #a24409;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.el label input[type="file"] {
+  height: auto;
+}
+.el .el-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--el-line);
+  padding: 6px 0 18px;
+  gap: 14px;
+}
+.el-flow span {
+  font-size: 12px;
+  color: #536474;
+}
+.el-flow strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--el-blue);
+  font-size: clamp(17px, 1.7vw, 24px);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.el-flow small {
+  font-weight: 500;
+}
+.el-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: 0.06em;
+  width: max-content;
+  line-height: 1.4;
+}
+.el-status.UNVERIFIED {
+  background: #e4ebf4;
+  color: #324f75;
+}
+.el-status.PASS {
+  background: #dbf4eb;
+  color: #155844;
+}
+.el-status.FAIL {
+  background: #ffe4e1;
+  color: #932b26;
+}
+.el-status.WARNING {
+  background: #ffead5;
+  color: #80430e;
+}
+.el .el-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.el table {
+  width: 100%;
+  min-width: 540px;
+  text-align: left;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+.el table :is(td, th) {
+  padding: 10px 8px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--el-line);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.el table th {
+  font-size: 11px;
+  color: #4b5c6b;
+  background: #f5f8fa;
+}
+.el table td:has(.el-status) {
+  min-width: 145px;
+}
+.el .el-string {
+  display: grid;
+  grid-template-columns: 140px minmax(100px, 1fr) minmax(220px, 3fr);
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--el-line);
+  padding: 10px 0;
+}
+.el-schedule {
+  max-height: 350px;
+}
+.el-nodes {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.el-nodes span {
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  background: #1d4b79;
+  color: white;
+  font-weight: 500;
+}
+.el-nodes span:first-child {
+  background: #ecf0f4;
+  color: #284762;
+}
+.el .el-checks details {
+  border-top: 1px solid var(--el-line);
+}
+.el .el-checks summary {
+  display: grid;
+  cursor: pointer;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.4fr) 14px;
+  gap: 10px;
+  padding: 10px 0;
+  align-items: center;
+}
+.el .el-checks summary::after {
+  content: "+";
+  color: #566879;
+  font-size: 16px;
+}
+.el .el-checks details[open] summary::after {
+  content: "−";
+}
+.el .el-checks details p {
+  margin: 0 0 10px;
+}
+.el .el-checks summary code {
+  white-space: normal;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.el .el-message,
+.el p[role="alert"] {
+  padding: 10px;
+  border-left: 3px solid #c96013;
+  background: #fef1df;
+  color: #744521;
+}
+.el pre {
+  max-height: 240px;
+  overflow: auto;
+  background: #edf2f6;
+  padding: 12px;
+  line-height: 1.55;
+}
+@media (max-width: 760px) {
+  .el .el-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .el .el-string {
+    grid-template-columns: 1fr;
+  }
+  .el .el-checks summary {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    gap: 6px;
+  }
+  .el .el-checks summary > * {
+    grid-column: 1;
+  }
+  .el .el-checks summary::after {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .el .el-status {
+    font-size: 10px;
+  }
+  .el button {
+    min-height: 38px;
+  }
+}
+.el .el-checks summary::before {
+  display: none;
+}
+.el .el-compare table {
+  min-width: 820px;
+}
+.el .el-compare table td:last-child {
+  position: sticky;
+  right: 0;
+  background: white;
+}
+.el .el-guidance {
+  padding: 12px 0;
+  border-block: 1px solid var(--el-line);
+}
+.el .el-guidance p {
+  margin-top: 9px;
+}
+.el .el-string > span {
+  overflow-wrap: anywhere;
+}

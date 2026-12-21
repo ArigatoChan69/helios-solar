@@ -37,3 +37,9 @@ Synthetic JSON fixtures live in engine/fixtures. The factory has one 86 × 46 m 
 | Node worker, WASM with JSON serialization and parsing | 8.96 | 2.01 | 2.85 | 1.6875 MiB linear WASM memory after the run |
 
 The main Node event loop, monitored at 1 ms resolution while the worker ran, recorded a 1.11 ms p95 tick and 2.35 ms maximum tick. Linear memory excludes the JavaScript heap. These timings exclude browser rendering, worker startup, simulation and disk access. Dense obstacles, tilted faces, mixed searches and different hardware may be substantially slower.
+
+## 3D interpretation
+
+The orthographic Three.js view places east on X and south on Z, with Y upward. It assumes a common 3 m eave on each face and a 115 mm module centre standoff at the lower edge. A face drawn at true scale is shortened in horizontal projection about its centre. Building outlines, tank radii and tree crowns are schematic. The first roof containing an obstacle's centre provides its height reference, otherwise the ground is used. Holes appear as dark exclusion footprints. Edges and ridges do not establish a surveyed building envelope. The sun controls move a directional light with shadow maps. Energy estimates use the separate numerical shading model.
+
+Orbit by dragging, zoom with wheel or pinch, and select a panel or roof by clicking. Panel frames and cell surfaces use two instanced meshes. A capped pixel ratio is reduced for large arrays. The renderer redraws in response to edits, lighting, viewport or camera changes. A WebGL failure returns to 2D.
