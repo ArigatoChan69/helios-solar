@@ -1,21 +1,66 @@
 // Only cache immutable application resources identified by this exact build.
 // No project images, API responses, external map tiles or search queries.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
-const notices = [];
+const supplement = readFileSync("notices/supplement.txt", "utf8");
+const txt = (file) => readFileSync(file, "utf8").trim();
+const notices = ["HELIOS · third-party acknowledgements", supplement];
+function collect(label, path, files, license) {
+  if (!files.length && !supplement.includes(label + "\n"))
+    throw new Error("Missing third-party notice for " + label);
+  notices.push(
+    [
+      label + " · " + license,
+      ...files.sort().map((f) => txt(join(path, f))),
+    ].join("\n"),
+  );
+}
 for (const [path, pkg] of Object.entries(lock.packages)) {
   if (!path || pkg.dev || pkg.optional) continue;
   const name = path.split("node_modules/").pop();
   const files = readdirSync(path).filter((f) =>
-    /^(license|notice|copying)(\.(md|txt))?$/i.test(f),
+    /^(licen[sc]e(-mit)?|notice|copying|copyrightnotice)(\.(md|txt))?$/i.test(
+      f,
+    ),
   );
-  notices.push(
+  if (name === "echarts") files.push("licenses/LICENSE-d3");
+  if (name === "murmurhash-js") files.push("README.md");
+  collect(name + " " + pkg.version, path, files, pkg.license || "See package");
+}
+const workerNotice = "worker.min.js.LICENSE.txt";
+writeFileSync(
+  "dist/assets/" + workerNotice,
+  readFileSync("node_modules/tesseract.js/dist/" + workerNotice),
+);
+const metadata = JSON.parse(
+  execFileSync(
+    "cargo",
     [
-      name + " " + pkg.version + " · " + (pkg.license || "See package"),
-      ...files.map((f) => readFileSync(path + "/" + f, "utf8")),
-    ].join("\n"),
+      "metadata",
+      "--manifest-path",
+      "engine/Cargo.toml",
+      "--format-version",
+      "1",
+      "--filter-platform",
+      "wasm32-unknown-unknown",
+      "--locked",
+    ],
+    { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
+  ),
+);
+notices.push(
+  "Rust standard library · Copyright the Rust Project Contributors · MIT or Apache-2.0. https://www.rust-lang.org/policies/licenses",
+);
+for (const pkg of metadata.packages) {
+  if (!pkg.source) continue;
+  const dir = dirname(pkg.manifest_path);
+  const files = readdirSync(dir).filter((f) =>
+    /^(license(-mit|-unicode)?(\.txt)?|copyright|notice)$/i.test(f),
   );
+  collect(pkg.name + " " + pkg.version, dir, files, pkg.license);
 }
 writeFileSync(
   "dist/THIRD-PARTY.txt",

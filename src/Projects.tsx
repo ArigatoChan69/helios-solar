@@ -254,6 +254,17 @@ export default function Projects({
           </button>
         </div>
       </section>
+      {import.meta.env.PROD && (
+        <p>
+          <a
+            href={import.meta.env.BASE_URL + "THIRD-PARTY.txt"}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Third-party notices", "Notis pihak ketiga")}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

@@ -1,6 +1,12 @@
 # HELIOS by Marzuki
 
+**[Open HELIOS in your browser](https://arigatochan69.github.io/helios-solar/)** · [Build checks](https://github.com/ArigatoChan69/helios-solar/actions/workflows/ci.yml) · [Third-party notices](https://arigatochan69.github.io/helios-solar/THIRD-PARTY.txt)
+
 An offline-capable rooftop PV design studio for Malaysian studies. The first project is a fictional Kota Bharu house. It has a scaled 10 × 7 m horizontal trace, a 15° roof, a water tank, eight 620 Wp modules and an illustrative 5 kW inverter. No account or API key is needed for the core workflow. All results are preliminary.
+
+Start with the sample in **Site Designer**. Change the module count or drag the water tank. Use **Electrical** to inspect limits, then **Simulation** and **Finance** to compare scenarios. The sample equipment, weather and tariff are fictional.
+
+**Your projects stay in this browser.** Save a private .helios export to move a design between the VM, the public site and another device. Open **Projects → Import .helios** in the destination browser. The public demo shares a web origin with other project sites under the same GitHub account. Keep confidential customer files in a dedicated local installation. Never post a project backup, address, bill or private plan in a public issue.
 
 ## Run the studio
 
@@ -64,6 +70,6 @@ Playwright uses installed Chromium on this VM, or its managed Chromium on CI. On
 - [Build, preview and release controls](DEPLOYMENT.md)
 - [Optional private assistant](docs/ASSISTANT.md)
 
-The repository is private. No deployment is authorized. Validate every real site with competent professionals before any electrical, structural, fire, protection or interconnection decision.
+Validate every real site with competent professionals before any electrical, structural, fire, protection or interconnection decision.
 
 [Browse the eight synthetic sample exports](examples/redacted). These files contain the fictional example only. The [proposal](examples/redacted/HELIOS-r1-proposal.pdf) shows estimated totals. The [technical report](examples/redacted/HELIOS-r1-calculations.pdf) records the supporting checks.
