@@ -27,6 +27,15 @@ const plan = z.strictObject({
   w: num.positive(),
   h: num.positive(),
   angle: z.number().min(-360).max(360),
+  calibration: z
+    .strictObject({
+      measured: num.positive(),
+      pixels: z.number().positive().max(4000),
+      checked: num.nullable(),
+      residual: z.number().min(-10000).max(10000).nullable(),
+      at: z.iso.datetime(),
+    })
+    .optional(),
 });
 export const lineKinds = ["cable", "ridge", "path"];
 export const projectSchema = z.strictObject({

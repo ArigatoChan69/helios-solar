@@ -14,6 +14,7 @@ import {
   fields,
   pdfRows,
   extract,
+  editDraft,
   template,
   required,
   type Species,
@@ -58,7 +59,7 @@ export function Library({ project, update, bm }: Props) {
   }
   function patch(values: Draft) {
     setDrafts((old) =>
-      old.map((row, j) => (index === j ? { ...row, ...values } : row)),
+      old.map((row, j) => (index === j ? editDraft(row, values) : row)),
     );
     setReviewed(false);
     setMessage("");

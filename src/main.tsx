@@ -1,4 +1,5 @@
-import { useEffect, useState, lazy, Suspense, useRef } from "react";
+import { issueText } from "./issues";
+import { useMemo, useEffect, useState, lazy, Suspense, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import "./studio.css";
@@ -7,7 +8,6 @@ import {
   Map,
   Undo2,
   Redo2,
-  CloudCheck,
   Download,
   ChevronDown,
   PanelsTopLeft,
@@ -21,8 +21,6 @@ import {
   Zap,
   ChartNoAxesCombined,
   Spline,
-  Box,
-  Check,
   Save,
   ArrowUpRight,
   Grid2X2,
@@ -91,8 +89,15 @@ function Studio({
     d = p.design;
   const latest = useRef(p);
   latest.current = p;
-  const { layout: current, sim, error, retry } = useEngine(p),
-    layout = current ?? empty;
+  const { layout: current, sim, error: reason, retry } = useEngine(p),
+    error = reason ? issueText(reason, bm) : null,
+    layout = useMemo(
+      () =>
+        current && bm
+          ? { ...current, issues: current.issues.map((s) => issueText(s, bm)) }
+          : (current ?? empty),
+      [current, bm],
+    );
   const tabs = [
     t("Projects", "Projek"),
     t("Site designer", "Reka bentuk"),
@@ -197,6 +202,15 @@ function Studio({
     if (latest.current !== p) return bad();
     try {
       const next = parseProject({ ...p, ...patch });
+      if (
+        !patch.design &&
+        next.design.width === p.design.width &&
+        next.design.length === p.design.length
+      )
+        next.design = p.design;
+      if (!patch.equipment) next.equipment = p.equipment;
+      if (!patch.settings) next.settings = p.settings;
+      if (!patch.site) next.site = p.site;
       if (JSON.stringify(next) === JSON.stringify(p)) return;
       if (
         selected.startsWith("#") &&
@@ -292,7 +306,11 @@ function Studio({
     <MotionConfig reducedMotion="user">
       <div className="app">
         <header>
-          <button className="brand" onClick={() => go(0)}>
+          <button
+            title="HELIOS by Marzuki"
+            className="brand"
+            onClick={() => go(0)}
+          >
             <img src={import.meta.env.BASE_URL + "mark.svg"} alt="" />
             HELIOS
           </button>

@@ -2,6 +2,46 @@
 // No project images, API responses, external map tiles or search queries.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+const notices = [];
+for (const [path, pkg] of Object.entries(lock.packages)) {
+  if (!path || pkg.dev || pkg.optional) continue;
+  const name = path.split("node_modules/").pop();
+  const files = readdirSync(path).filter((f) =>
+    /^(license|notice|copying)(\.(md|txt))?$/i.test(f),
+  );
+  notices.push(
+    [
+      name + " " + pkg.version + " · " + (pkg.license || "See package"),
+      ...files.map((f) => readFileSync(path + "/" + f, "utf8")),
+    ].join("\n"),
+  );
+}
+writeFileSync(
+  "dist/THIRD-PARTY.txt",
+  notices.join("\n\n====================\n\n"),
+);
+const policy = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self' blob: data: https://photon.komoot.io https://tile.openstreetmap.org",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+const html = readFileSync("dist/index.html", "utf8");
+writeFileSync(
+  "dist/index.html",
+  html.replace(
+    "<head>",
+    '<head><meta http-equiv="Content-Security-Policy" content="' +
+      policy +
+      '">',
+  ),
+);
 const entries = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile() && e.name !== "sw.js")
   .map((e) => (e.parentPath + "/" + e.name).slice(5))

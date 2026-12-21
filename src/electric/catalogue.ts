@@ -34,6 +34,20 @@ const record = {
     .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,24}$/), referenceSchema)
     .refine((r) => Object.keys(r).length <= 64),
 };
+function referencesMatch(record: {
+  name: string;
+  revision: string;
+  region: string;
+  references: Record<string, z.infer<typeof referenceSchema>>;
+}) {
+  return Object.entries(record.references).every(
+    ([field, ref]) =>
+      Object.hasOwn(record, field) &&
+      ref.model === record.name &&
+      ref.revision === record.revision &&
+      ref.region === record.region,
+  );
+}
 export const moduleSchema = z
   .strictObject({
     ...record,
@@ -67,6 +81,17 @@ export const moduleSchema = z
       (!m.isc || !m.imp || m.isc >= m.imp) &&
       (!m.voc || !m.vmp || m.voc >= m.vmp),
     "Check Isc/Imp and Voc/Vmp",
+  )
+  .refine(
+    referencesMatch,
+    "Source references must match the model, region and revision",
+  )
+  .refine(
+    (m) =>
+      !m.references.betaVoc ||
+      m.references.betaVoc.unit ===
+        (m.vocUnit === "relative" ? "1/°C" : "V/°C"),
+    "Check βVoc source unit",
   );
 
 export const inverterSchema = z
@@ -104,8 +129,17 @@ export const inverterSchema = z
     (i) =>
       (!i.minV || !i.maxV || i.minV <= i.maxV) &&
       (!i.fullMin || !i.fullMax || i.fullMin <= i.fullMax) &&
-      (!i.maxV || !i.dcLimit || i.maxV <= i.dcLimit),
+      (!i.minV || !i.fullMin || i.minV <= i.fullMin) &&
+      (!i.maxV || !i.fullMax || i.fullMax <= i.maxV) &&
+      (!i.start || !i.dcLimit || i.start <= i.dcLimit) &&
+      [i.minV, i.maxV, i.fullMin, i.fullMax].every(
+        (v) => v === null || i.dcLimit === null || v <= i.dcLimit,
+      ),
     "Check MPPT and DC voltage windows",
+  )
+  .refine(
+    referencesMatch,
+    "Source references must match the model, region and revision",
   );
 
 export type Module = z.infer<typeof moduleSchema>;

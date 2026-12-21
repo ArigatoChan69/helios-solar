@@ -19,3 +19,9 @@ playwright-report/
 *.webp
 !public/sample.webp
 .cache/
+!examples/redacted/HELIOS-r1-proposal.pdf
+!examples/redacted/HELIOS-r1-layout.pdf
+!examples/redacted/HELIOS-r1-calculations.pdf
+!examples/redacted/HELIOS-r1-quotation.pdf
+!examples/redacted/HELIOS-r1-bom.xlsx
+!examples/redacted/HELIOS-r1-strings.csv

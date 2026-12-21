@@ -1,7 +1,8 @@
+import { isExampleSeries } from "./inputs";
 import { BillReview } from "./BillReview";
 import { useMemo } from "react";
 import { fmt, months, Plot, myr } from "./charts";
-import { finance, compatible } from "./finance";
+import { finance, compatible, usableBattery } from "./finance";
 import { Csv, editor, Num, Disclaimer, type Props } from "./fields";
 
 function Tariffs(data: Props) {
@@ -175,6 +176,14 @@ function Storage(data: Props) {
           )}
         </Disclaimer>
       )}
+      {b.enabled && ok && !usableBattery(data.project) && (
+        <Disclaimer>
+          {t(
+            "Set positive capacity and charge and discharge power. Reserve must be below 100%. Dispatch disabled.",
+            "Tetapkan kapasiti, kuasa cas dan kuasa nyahcas positif. Rizab mesti di bawah 100%. Operasi bateri dimatikan.",
+          )}
+        </Disclaimer>
+      )}
       {b.enabled && ok && (
         <>
           <div className="sy-fields">
@@ -301,10 +310,20 @@ export function FinanceView(data: Props) {
       </Disclaimer>
       {!f.complete && (
         <p role="alert">
-          {t(
-            "Incomplete cost or battery compatibility. Resolve missing entries in Library.",
-            "Kos atau keserasian bateri tidak lengkap. Lengkapkan maklumat dalam Pustaka.",
-          )}
+          {!layout.panels.length
+            ? t(
+                "Place modules before pricing the design.",
+                "Letakkan modul sebelum mengira harga reka bentuk.",
+              )
+            : s.battery.enabled && !usableBattery(project)
+              ? t(
+                  "Storage is unavailable. Bills below show PV only. Review battery settings or turn off Hybrid.",
+                  "Simpanan tidak tersedia. Bil di bawah hanya menggunakan PV. Semak tetapan bateri atau matikan Hibrid.",
+                )
+              : t(
+                  "Incomplete cost. Check equipment prices in Library.",
+                  "Kos tidak lengkap. Semak harga peralatan di Pustaka.",
+                )}
         </p>
       )}
       <div className="sy-panes">
@@ -317,7 +336,7 @@ export function FinanceView(data: Props) {
               </div>
               <div>
                 {t("Year 1 savings", "Penjimatan tahun 1")}
-                <b>RM {myr(f.savings)}</b>
+                <b>RM {f.complete ? myr(f.savings) : "—"}</b>
               </div>
               <div>
                 {t("Simple payback", "Pulang modal mudah")}
@@ -424,6 +443,17 @@ export function FinanceView(data: Props) {
                 )}{" "}
                 RM {fmt(f.overlap[0], 0)} / RM {fmt(f.overlap[1], 0)}.
               </Disclaimer>
+            )}
+            {load.series && f.interval && (
+              <p>
+                {t("Interval load", "Beban selang")} · {load.series.year} ·{" "}
+                {load.series.dt * 60} min ·{" "}
+                {isExampleSeries(load.series)
+                  ? t("Synthetic template", "Templat sintetik")
+                  : load.series.verified
+                    ? t("User reviewed", "Disemak pengguna")
+                    : t("Unverified", "Belum disahkan")}
+              </p>
             )}
             {load.series && !f.interval && (
               <p role="alert">

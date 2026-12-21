@@ -42,6 +42,8 @@ export function customerData(p: Project, l: Layout, sim: Simulation) {
     p.settings.yield.mode === "import" &&
     p.settings.yield.weather?.verified &&
     !p.site.verify &&
+    !["Synthetic aerial", "Synthetic factory"].includes(p.site.source) &&
+    !l.issues.length &&
     fin.interval &&
     p.settings.load.series?.verified &&
     electrical(p, l).status === "PASS";

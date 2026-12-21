@@ -79,7 +79,17 @@ export function Canvas(props: Editor & { remove: () => void }) {
     const plan = site.plan;
     return bounds([
       ...objects.flatMap((o) => o.points),
-      ...(plan ? rect(plan.x, plan.y, plan.w, plan.h) : []),
+      ...(plan
+        ? rect(plan.x, plan.y, plan.w, plan.h).map((p) => {
+            const rad = (plan.angle * Math.PI) / 180,
+              cx = plan.x + plan.w / 2,
+              cy = plan.y + plan.h / 2;
+            return {
+              x: cx + (p.x - cx) * Math.cos(rad) - (p.y - cy) * Math.sin(rad),
+              y: cy + (p.x - cx) * Math.sin(rad) + (p.y - cy) * Math.cos(rad),
+            };
+          })
+        : []),
     ]);
   };
   const [box, F] = useState(frame);

@@ -278,3 +278,99 @@ it("distinguishes a unique IRR with replacement costs from multiple internal rat
   expect(irr([-100, 200, -100])).toBeCloseTo(0, 6);
   expect(irr([-150, 130])).toBeCloseTo(-2 / 15, 8);
 });
+
+it("prevents template data and demo tariffs from being labelled verified on project import", () => {
+  const meta = {
+    year: 2025,
+    dt: 1,
+    source: "review",
+    timezone: "Asia/Kuala_Lumpur",
+    importedAt: "2025-01-01T00:00:00.000Z",
+    verified: true,
+  };
+  const weather = {
+    ...meta,
+    rows: Array.from({ length: 8760 }, (_, i) => [
+      0,
+      0,
+      0,
+      Number(
+        (27 + 4 * Math.cos((((i % 24) + 0.5 - 15) * Math.PI) / 12)).toFixed(3),
+      ),
+      1,
+    ]),
+  };
+  const series = {
+    ...meta,
+    rows: Array.from({ length: 8760 }, (_, i): number =>
+      i % 24 >= 8 && i % 24 < 18 ? 1.2 : 0.8,
+    ),
+  };
+  const parsed = settingsSchema.parse({
+    yield: { weather },
+    load: { series },
+    tariff: { verified: true },
+  });
+  expect(parsed.yield.weather?.verified).toBe(false);
+  expect(parsed.load.series?.verified).toBe(false);
+  expect(parsed.tariff.verified).toBe(false);
+  series.rows[1] = 1.373;
+  const review = settingsSchema.parse({
+    load: { series },
+    tariff: { source: "Signed example", scheme: "Custom", verified: true },
+  });
+  expect(review.load.series?.verified).toBe(true);
+  expect(review.tariff.verified).toBe(true);
+});
+it("blocks a quote for an empty layout or unusable battery and avoids storage savings", () => {
+  const p = project(),
+    s = simulate(p, layout);
+  expect(quote(p, 0).complete).toBe(false);
+  const normal = finance(p, layout, s);
+  for (const spec of [
+    { reserve: 1 },
+    { capacity: 0 },
+    { charge: 0 },
+    { discharge: 0 },
+    { model: "unlisted" },
+  ]) {
+    p.settings.battery = {
+      ...settingsSchema.parse({}).battery,
+      enabled: true,
+      ...spec,
+    };
+    const impossible = finance(p, layout, s);
+    expect(impossible.complete).toBe(false);
+    expect(impossible.payback).toBeNull();
+    expect(impossible.charge + impossible.discharge).toBe(0);
+    expect(impossible.after).toBeCloseTo(normal.after, 7);
+  }
+});
+it("uses imported year over the synthetic calendar, with aligned intervals only", () => {
+  const p = project();
+  const meta = {
+    year: 2024,
+    dt: 1,
+    source: "fixture",
+    timezone: "Asia/Kuala_Lumpur",
+    importedAt: "2025-01-01T00:00:00.000Z",
+    verified: false,
+  } as const;
+  p.settings.yield = {
+    ...p.settings.yield,
+    year: 2025,
+    mode: "import",
+    weather: { ...meta, rows: Array(8784).fill([600, 500, 120, 27, 0]) },
+  };
+  p.settings.load.series = { ...meta, rows: Array(8784).fill(1) };
+  p.settings.cash.degradation = 0;
+  const s = simulate(p, layout),
+    f = finance(p, layout, s);
+  expect(s.year).toBe(2024);
+  expect(f.interval).toBe(true);
+  expect(f.demand).toBe(8784);
+  expect(f.cashflows[25]).toBeCloseTo(f.savings, 8);
+  p.settings.load.series.dt = 0.25;
+  p.settings.load.series.rows = Array(35136).fill(1);
+  expect(finance(p, layout, s).interval).toBe(false);
+});

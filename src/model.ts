@@ -56,6 +56,13 @@ export type Site = {
     w: number;
     h: number;
     angle: number;
+    calibration?: {
+      measured: number;
+      pixels: number;
+      checked: number | null;
+      residual: number | null;
+      at: string;
+    };
   };
 };
 export type Project = {

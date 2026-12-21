@@ -1,3 +1,4 @@
+import { isExampleSeries } from "./inputs";
 import { useState } from "react";
 import { fmt, Heatmap, months, Plot } from "./charts";
 import { Csv, editor, Num, Disclaimer, type Props } from "./fields";
@@ -146,9 +147,11 @@ export function SimulationView(data: Props) {
         {w ? (
           <>
             {w.source} ·{" "}
-            {w.verified
-              ? t("User reviewed", "Disemak pengguna")
-              : t("Imported, unverified", "Diimport, belum disahkan")}{" "}
+            {isExampleSeries(w)
+              ? t("Synthetic template", "Templat sintetik")
+              : w.verified
+                ? t("User reviewed", "Disemak pengguna")
+                : t("Imported, unverified", "Diimport, belum disahkan")}{" "}
             · {w.rows.filter((r) => r[4]).length}{" "}
             {t("estimated intervals", "selang anggaran")}
           </>

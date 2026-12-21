@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MapPin, Search } from "lucide-react";
+import { checkImage } from "./raster";
 import { dist } from "./project";
 import type { Point, Site } from "./model";
 import { Dialog, tr, NumberField, type Editor } from "./ui";
@@ -118,6 +119,7 @@ async function readPlan(file: File): Promise<ImageData> {
     file.size > 8e6
   )
     throw Error();
+  checkImage(new Uint8Array(await file.arrayBuffer()), file.type);
   const img = await createImageBitmap(file);
   if (img.width * img.height > 25000000 || img.width < 32 || img.height < 32) {
     img.close();
@@ -155,7 +157,7 @@ export default function SiteDialog({
     [angle, A] = useState(0),
     [permit, B] = useState(false),
     [reset, H] = useState(false);
-  const set = (patch: Partial<Site>) => S({ ...site, ...patch });
+  const set = (patch: Partial<Site>) => S((old) => ({ ...old, ...patch }));
   const locate = (a: number, b: number) => {
     L(String(a));
     O(String(b));
@@ -208,7 +210,22 @@ export default function SiteDialog({
         );
       const w = img.w * ratio,
         h = img.h * ratio;
-      next.plan = { image: img.url, x: -w / 2, y: -h / 2, w, h, angle: -angle };
+      next.plan = {
+        image: img.url,
+        x: -w / 2,
+        y: -h / 2,
+        w,
+        h,
+        angle: -angle,
+        calibration: {
+          measured: length,
+          pixels: dist(pts[0], pts[1]),
+          checked: pts.length === 4 ? check : null,
+          residual:
+            pts.length === 4 ? ratio * dist(pts[2], pts[3]) - check : null,
+          at: new Date().toISOString(),
+        },
+      };
       next.source = "Calibrated plan";
       next.verify = true;
     }
@@ -265,7 +282,16 @@ export default function SiteDialog({
             )}
           </p>
           {!online ? (
-            <button onClick={() => N(true)}>
+            <button
+              onClick={() => {
+                const a = coordinate(lat, true),
+                  b = coordinate(lon, false);
+                if (Number.isFinite(a + b)) {
+                  locate(a, b);
+                  N(true);
+                } else E(t("Check coordinates.", "Semak koordinat."));
+              }}
+            >
               {t("Allow map & search", "Benarkan peta dan carian")}
             </button>
           ) : (
@@ -327,6 +353,14 @@ export default function SiteDialog({
             {t("Verify on site", "Sahkan di tapak")}
           </label>
         </FieldRow>
+        {site.plan?.calibration && (
+          <p>
+            {t("Calibrated", "Ditentukur")} · {site.plan.calibration.measured} m
+            / {site.plan.calibration.pixels.toFixed(1)} px ·{" "}
+            {t("North", "Utara")} {Math.abs(site.plan.angle)}° · Δ{" "}
+            {site.plan.calibration.residual?.toFixed(3) ?? "—"} m
+          </p>
+        )}
         <details open={!!img || undefined}>
           <summary>
             {t("Import aerial image or plan", "Import imej udara atau pelan")}
@@ -344,6 +378,8 @@ export default function SiteDialog({
               const f = e.target.files?.[0];
               if (f)
                 try {
+                  B(false);
+                  I(undefined);
                   I(await readPlan(f));
                   P([]);
                   E("");

@@ -1,0 +1,4 @@
+examples/redacted/*.dxf binary
+examples/redacted/*.csv binary
+examples/redacted/*.pdf binary
+examples/redacted/*.xlsx binary

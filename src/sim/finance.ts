@@ -10,6 +10,16 @@ export function compatible(project: Project) {
     project.settings.battery.model,
   );
 }
+export function usableBattery(project: Project) {
+  const b = project.settings.battery;
+  return (
+    compatible(project) &&
+    b.capacity > 0 &&
+    b.reserve < 1 &&
+    b.charge > 0 &&
+    b.discharge > 0
+  );
+}
 export function quote(project: Project, panelCount: number) {
   const { module, inverter, count } = project.equipment;
   const { battery, cash } = project.settings;
@@ -25,9 +35,10 @@ export function quote(project: Project, panelCount: number) {
     (battery.enabled ? battery.cost : 0);
   const price = cost * (1 + cash.markup) * (1 - cash.discount);
   const complete =
+    panelCount > 0 &&
     module.price !== null &&
     inverter.price !== null &&
-    (!battery.enabled || compatible(project));
+    (!battery.enabled || usableBattery(project));
   return {
     price,
     cost,
@@ -73,7 +84,10 @@ export function dispatch(
 }
 
 function profiles(sim: Simulation, load: Settings["load"], daytime: number) {
-  const valid = load.series?.year === sim.year && load.series.dt === sim.dt;
+  const valid =
+    load.series?.year === sim.year &&
+    load.series.dt === sim.dt &&
+    load.series.rows.length === sim.ac.length;
   const n = sim.ac.length,
     dt = sim.dt;
   const kw = new Float64Array(n),
@@ -220,13 +234,13 @@ export function irr(cashflows: number[]) {
 export function finance(project: Project, layout: Layout, sim: Simulation) {
   const { cash, load, battery, tariff } = project.settings;
   const q = quote(project, layout.panels.length);
-  const b = { ...battery, enabled: battery.enabled && compatible(project) };
+  const b = { ...battery, enabled: battery.enabled && usableBattery(project) };
   const p = profiles(sim, load, load.daytime);
   const yearOne = bills(sim, p, b, tariff, 1);
   const cashflows = [-q.price];
   for (let y = 1; y <= cash.years; y++) {
     const bill =
-      y === 1
+      y === 1 || cash.degradation === 0
         ? yearOne
         : bills(sim, p, b, tariff, (1 - cash.degradation) ** (y - 1));
     cashflows.push(

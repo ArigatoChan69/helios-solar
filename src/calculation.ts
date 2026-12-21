@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import type { Layout, Project } from "./model";
 import type { Simulation } from "./sim/core";
 export type Job = { v: 1; id: number; project: Project; cached?: Layout };
@@ -7,16 +7,42 @@ export type Result =
   | { v: 1; id: number; error: string };
 export function keys(p: Project) {
   const { objective, budget, equipment, settings, site, design } = p;
-  const weather = [settings.yield, equipment, site.lat, site.lon];
+  const {
+    module: activeModule,
+    inverter: activeInverter,
+    modules: catalogueModules,
+    inverters: catalogueInverters,
+    supplierOnly,
+    ...conditions
+  } = equipment;
+  const { price: mp, references: mr, ...module } = activeModule;
+  const { price: ip, references: ir, ...inverter } = activeInverter;
+  const prices = [
+    mp,
+    ip,
+    equipment.count,
+    inverter.batteries,
+    inverter.hybrid,
+    settings.cash,
+    settings.battery,
+  ];
+  const weather = [
+    settings.yield,
+    conditions,
+    module,
+    inverter,
+    site.lat,
+    site.lon,
+  ];
   const layout = JSON.stringify([
     design,
     objective,
     objective === "budget"
-      ? [budget, equipment, settings.cash, settings.battery]
+      ? [budget, prices]
       : objective === "energy"
         ? weather
         : objective === "payback"
-          ? [settings, weather]
+          ? [settings, weather, prices]
           : null,
   ]);
   return { layout, sim: JSON.stringify([layout, weather]) };
@@ -63,7 +89,7 @@ export function useEngine(project: Project) {
     result: Result;
   }>();
   const seq = useRef(0);
-  const key = keys(project);
+  const key = useMemo(() => keys(project), [project]);
   const same = latest?.key.layout === key.layout;
   const current = latest?.key.sim === key.sim;
   const cached =

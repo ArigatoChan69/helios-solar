@@ -145,7 +145,19 @@ export function Tree({
           <Scan />
           <span>
             {t("Measurement source", "Sumber ukuran")}
-            <b>{project.site.source}</b>± {project.site.uncertainty} m ·{" "}
+            <b>
+              {bm
+                ? ((
+                    {
+                      "Synthetic aerial": "Imej udara sintetik",
+                      "Synthetic factory": "Kilang sintetik",
+                      "Metric grid": "Grid metrik",
+                      "Calibrated plan": "Pelan ditentukur",
+                    } as Record<string, string>
+                  )[project.site.source] ?? project.site.source)
+                : project.site.source}
+            </b>
+            ± {project.site.uncertainty} m ·{" "}
             {project.site.verify
               ? t("Verify on site", "Semak di tapak")
               : t("Reviewed", "Disemak")}

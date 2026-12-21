@@ -77,6 +77,14 @@ export function blank(kind: Species): Draft {
     ...Object.fromEntries(fields[kind].map(([k]) => [k, null])),
   };
 }
+/** A manual edit invalidates the user’s attestation. Keep
+ * PDF page/column references only on values that still match extraction. */
+export function editDraft(row: Draft, changes: Draft): Draft {
+  const refs = { ...(row.references as Record<string, unknown>) };
+  for (const field of Object.keys(changes)) delete refs[field];
+  if ("vocUnit" in changes) delete refs.betaVoc;
+  return { ...row, verified: false, ...changes, references: refs };
+}
 function readCsv(text: string): Draft[] {
   const rows: string[][] = [];
   let row: string[] = [],
@@ -312,11 +320,12 @@ export function extract(
 ) {
   const draft = blank(kind);
   draft.source = source;
-  const refs: Record<string, unknown> = {},
+  const refs: Record<string, { page: number; column: number; unit: string }> =
+      {},
     ambiguous = new Set<string>();
   function put(key: string, x: number, unit: string) {
     if (ambiguous.has(key)) return;
-    if (draft[key] != null && draft[key] !== x) {
+    if (draft[key] != null && (draft[key] !== x || refs[key]?.unit !== unit)) {
       draft[key] = null;
       delete refs[key];
       ambiguous.add(key);
@@ -327,7 +336,13 @@ export function extract(
   }
   for (const { line, page: p } of rows) {
     if (p !== page) continue;
-    const values = line.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+    // Unit notation contains digits which are not a model column.
+    const perDegree = /\b1\s*\/\s*°?\s*C\b/i;
+    const values =
+      line
+        .replace(perDegree, "")
+        .match(/-?(?:\d+(?:\.\d+)?|\.\d+)/g)
+        ?.map(Number) ?? [];
     if (
       kind === "module" &&
       /dimensions/i.test(line) &&
@@ -347,13 +362,20 @@ export function extract(
     if (!coefficient.includes(key) && /coefficient/i.test(line)) continue;
     let n = values[column - 1];
     if (coefficient.includes(key)) {
-      if (/%/.test(line)) n /= 100;
-      else if (key === "betaVoc" && /\bV\s*\//i.test(line))
-        draft.vocUnit = "V/C";
-      else continue;
+      const abs = key === "betaVoc" && /\bm?V\s*\/\s*°?\s*C\b/i.test(line);
+      if (abs) {
+        if (/%/.test(line)) continue;
+        if (/\bmV\s*\//i.test(line)) n /= 1000;
+      } else if (/%/.test(line)) n /= 100;
+      else if (!perDegree.test(line)) continue;
+      if (key === "betaVoc") draft.vocUnit = abs ? "V/C" : "relative";
     }
     if (["efficiency", "bifaciality"].includes(key) && /%/.test(line)) n /= 100;
-    if (key === "kw" && !/kw/i.test(line) && /w/i.test(line)) n /= 1000;
+    if (key === "wp" && /(?:^|[^a-z])kwp?\b/i.test(line)) n *= 1000;
+    if (key === "kw") {
+      if (/(?:^|[^a-z])w\b/i.test(line)) n /= 1000;
+      else if (!/(?:^|[^a-z])kw\b/i.test(line)) continue;
+    }
     const unit = fields[kind].find(([k]) => k === key)![3];
     put(key, n, key === "betaVoc" && draft.vocUnit === "V/C" ? "V/°C" : unit);
   }

@@ -8,6 +8,7 @@ import {
   House,
   Factory,
 } from "lucide-react";
+import { checkPlan } from "./raster";
 import { calculate } from "./calculation";
 import { finance } from "./sim/core";
 import { fork, historyFor, sample, parseProject, kwp } from "./project";
@@ -73,6 +74,7 @@ export default function Projects({
       if (file.size > 14e6 || !file.name.toLowerCase().endsWith(".helios"))
         throw Error();
       const a = parseProject(JSON.parse(await file.text()));
+      if (a.site.plan) await checkPlan(a.site.plan.image);
       open({ ...fork(a), name: a.name });
     } catch {
       notify(

@@ -95,3 +95,15 @@ test("customer reports withhold unverified figures and exclude private records",
   p.equipment.module.demo = false;
   expect(customerData(p, l, s).total).toBeNull();
 });
+
+test("inactive supplier data and private cost changes leave fixed-quantity simulation current", () => {
+  const p = sample(),
+    k = keys(p);
+  p.equipment.module.price = 999;
+  p.equipment.modules[0].wp = 490;
+  expect(keys(p)).toEqual(k);
+  p.objective = "budget";
+  const b = keys(p);
+  p.equipment.module.price = 111;
+  expect(keys(p)).not.toEqual(b);
+});

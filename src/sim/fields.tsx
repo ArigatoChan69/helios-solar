@@ -1,7 +1,13 @@
 import { useRef, useState } from "react";
 import type { Project, Layout } from "../model";
 import type { Simulation, Settings } from "./core";
-import { headers, days, parseCSV, settingsSchema } from "./inputs";
+import {
+  headers,
+  days,
+  parseCSV,
+  settingsSchema,
+  isExampleSeries,
+} from "./inputs";
 import { sun, synthetic } from "./solar";
 import { download } from "../project";
 
@@ -70,11 +76,10 @@ export function Disclaimer({ children }: { children: React.ReactNode }) {
 export function editor({ project, update, bm }: Props) {
   const s = project.settings;
   function edit<K extends keyof Settings>(key: K, patch: Partial<Settings[K]>) {
-    const result = settingsSchema.safeParse({
-      ...s,
-      [key]: { ...s[key], ...patch },
-    });
-    if (result.success) update({ settings: result.data });
+    // The project parser validates the whole record. Do not parse every year of
+    // weather and load data a second time when only a tariff field changed.
+    const result = settingsSchema.shape[key].safeParse({ ...s[key], ...patch });
+    if (result.success) update({ settings: { ...s, [key]: result.data } });
     return result.success;
   }
   return { s, edit, t: (en: string, my: string) => (bm ? my : en) };
@@ -88,6 +93,12 @@ export function Csv({ data, kind }: { data: Props; kind: "weather" | "load" }) {
   const weather = kind === "weather";
   const current = weather ? s.yield.weather : s.load.series;
   const [step, select] = useState(sim.dt);
+  const example = current && isExampleSeries(current);
+  const misaligned =
+    !weather && current && (current.year !== sim.year || current.dt !== sim.dt);
+  const pending = useRef(0);
+  const latest = useRef(project);
+  latest.current = project;
   function template() {
     const start = Date.UTC(sim.year, 0, 1);
     const n = days(sim.year);
@@ -163,6 +174,7 @@ export function Csv({ data, kind }: { data: Props; kind: "weather" | "load" }) {
           type="file"
           accept=".csv,text/csv"
           onChange={async (e) => {
+            const request = ++pending.current;
             const f = e.target.files?.[0];
             e.target.value = "";
             if (!f) return;
@@ -182,7 +194,16 @@ export function Csv({ data, kind }: { data: Props; kind: "weather" | "load" }) {
             }
             try {
               const csv = await f.text();
-              if (!source.current) return;
+              if (!source.current || pending.current !== request) return;
+              if (latest.current !== project) {
+                setError(
+                  t(
+                    "The design changed. Import the file again.",
+                    "Reka bentuk berubah. Import fail sekali lagi.",
+                  ),
+                );
+                return;
+              }
               if (weather)
                 edit("yield", {
                   mode: "import",
@@ -211,9 +232,18 @@ export function Csv({ data, kind }: { data: Props; kind: "weather" | "load" }) {
             {current.source} · {current.year} · {current.dt * 60} min ·{" "}
             {current.rows.length} {t("rows", "baris")}
           </p>
-          <label className="inline">
+          {example && (
+            <Disclaimer>
+              {t(
+                "Synthetic template detected. Use an independent source before verification.",
+                "Templat sintetik dikesan. Gunakan sumber bebas sebelum pengesahan.",
+              )}
+            </Disclaimer>
+          )}
+          <label className="sy-check">
             <input
               type="checkbox"
+              disabled={!!example || !!misaligned}
               checked={current.verified}
               onChange={(e) => {
                 const verified = e.target.checked;

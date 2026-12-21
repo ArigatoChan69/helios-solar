@@ -30,12 +30,47 @@ const metadata = {
 function complete(s: { year: number; dt: number; rows: unknown[] }) {
   return s.rows.length === (days(s.year) * 24) / s.dt;
 }
+// A local CSV roundtrip must not turn the example files into verified measurements.
+// The generated weather temperature and load profiles repeat the exact same day.
+const templates = [1, 0.25].map((dt) =>
+  Array.from({ length: 24 / dt }, (_, i) => {
+    const h = (i + 0.5) * dt;
+    return {
+      load: h < 8 || h >= 18 ? 0.8 : 1.2,
+      temp: Number((27 + 4 * Math.cos(((h - 15) * Math.PI) / 12)).toFixed(3)),
+    };
+  }),
+);
+export function isExampleSeries(series: {
+  dt: number;
+  rows: (number | number[])[];
+}) {
+  const sample = templates[series.dt === 1 ? 0 : 1];
+  return (
+    series.rows.length > 0 &&
+    series.rows.every((row, i) => {
+      const v = sample[i % sample.length];
+      return typeof row === "number"
+        ? row === v.load
+        : row[3] === v.temp && row[4] === 1;
+    })
+  );
+}
+function guardExample<
+  T extends { dt: number; rows: (number | number[])[]; verified: boolean },
+>(series: T): T {
+  return series.verified && isExampleSeries(series)
+    ? { ...series, verified: false }
+    : series;
+}
 const weatherSchema = z
   .strictObject({ ...metadata, rows: z.array(weatherRow).max(35136) })
-  .refine(complete, "Expected a complete year");
+  .refine(complete, "Expected a complete year")
+  .transform(guardExample);
 const loadSchema = z
   .strictObject({ ...metadata, rows: z.array(money).max(35136) })
-  .refine(complete, "Expected a complete year");
+  .refine(complete, "Expected a complete year")
+  .transform(guardExample);
 export type WeatherSeries = z.infer<typeof weatherSchema>;
 export type LoadSeries = z.infer<typeof loadSchema>;
 
@@ -81,7 +116,12 @@ const tariff = z
     exportCap: money.default(5),
     exportRule: z.enum(["none", "monthly", "sell"]).default("monthly"),
   })
-  .refine((t) => t.start < t.end, "Peak start must precede end");
+  .refine((t) => t.start < t.end, "Peak start must precede end")
+  .transform((t) =>
+    t.verified && (t.source === "HELIOS demo" || t.scheme === "Example TOU")
+      ? { ...t, verified: false }
+      : t,
+  );
 const cash = z.strictObject({
   mounting: money.default(125),
   wiring: money.default(450),
@@ -139,6 +179,7 @@ export function parseCSV(
     .replace(/\r?\n$/, "")
     .split(/\r?\n/);
   if (lines.shift() !== headers[kind]) invalid(1);
+  if (lines.length > 35136) invalid(35138);
   const y = Number(lines[0]?.slice(0, 4));
   if (!year.safeParse(y).success) invalid(2);
   const dt = lines[1]?.slice(11, 16) === "00:15" ? 0.25 : 1;
@@ -153,6 +194,7 @@ export function parseCSV(
   const weather: WeatherSeries["rows"] = [];
   const load: number[] = [];
   for (let i = 0; i < lines.length; i++) {
+    if (lines[i].length > 512) invalid(i + 2);
     const [stamp, ...fields] = lines[i].split(",");
     if (
       stamp !== new Date(start + i * dt * 3600000).toISOString().slice(0, 16) ||

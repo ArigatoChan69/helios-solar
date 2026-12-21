@@ -202,7 +202,13 @@ function evaluate(e: Equipment, proposal: Proposal, bm: boolean): Electrical {
         " " +
         unit +
         " " +
-        (min ? "≥" : "≤") +
+        (status === "FAIL" || status === "WARNING"
+          ? min
+            ? "<"
+            : ">"
+          : min
+            ? "≥"
+            : "≤") +
         " " +
         f(bound) +
         " " +
@@ -338,6 +344,29 @@ function evaluate(e: Equipment, proposal: Proposal, bm: boolean): Electrical {
   );
   const cold = adjusted(m.vmp, m.betaVmp, e.cold),
     hot = adjusted(m.vmp, m.betaVmp, e.hot);
+  // A corrected operating point at or above open circuit is inconsistent
+  // even when both voltages separately satisfy inverter limits.
+  if (
+    (cold !== null && voc0 !== null && cold >= voc0) ||
+    (hot !== null && voc1 !== null && hot >= voc1)
+  )
+    add(
+      t("Temperature model", "Model suhu"),
+      "FAIL",
+      "Vmp < Voc · " +
+        f(cold) +
+        " / " +
+        f(voc0) +
+        " V · " +
+        f(hot) +
+        " / " +
+        f(voc1) +
+        " V",
+      t(
+        "Check both coefficients, units and cell temperatures.",
+        "Semak kedua-dua pekali, unit dan suhu sel.",
+      ),
+    );
   const uplift =
     m.bifaciality === 0
       ? 1
@@ -577,15 +606,17 @@ function search(
   const seen = new Set<string>();
   let best: Electrical | undefined;
   const i = e.inverter,
-    inputs = i.inputs ?? 1;
+    inputs = Math.min(i.inputs ?? 1, e.parallel ?? 32);
   const max = Math.min(
     100,
     Math.max(1, ...Array.from(groups.values(), (a) => a.length)),
   );
-  const parallels = e.parallel
-    ? [e.parallel]
-    : [...new Set([1, Math.min(2, inputs), Math.min(3, inputs), inputs])];
-  for (let n = e.series ?? max; n >= (e.series ?? 1); n--) {
+  // User-entered maxima are upper bounds. Keep trying shorter strings
+  // and fewer parallel inputs before declaring a configuration infeasible.
+  const parallels = [
+    ...new Set([1, Math.min(2, inputs), Math.min(3, inputs), inputs]),
+  ];
+  for (let n = Math.min(e.series ?? max, max); n >= 1; n--) {
     let required = 0;
     const key = Array.from(groups.values(), (a) => {
       const k = Math.ceil(a.length / n);
@@ -663,7 +694,39 @@ export function candidates(project: Project, layout: Layout, bm = false) {
     if (e.supplierOnly && inverter.supplier !== e.supplierOnly) continue;
     const first = Math.ceil(dc / (inverter.maxKw ?? inverter.kw)),
       near = Math.ceil(dc / inverter.kw);
-    const counts = new Set([1, e.count, first, first + 1, near, near + 1]);
+    // A large kW rating can still leave too few independent trackers
+    // for dissimilar exposures. Include that topology-driven lower bound.
+    const m = e.module;
+    const cold = adjusted(m.voc, m.betaVoc, e.cold, m.vocUnit === "V/C");
+    const hot = adjusted(m.voc, m.betaVoc, e.hot, m.vocUnit === "V/C");
+    const peak = mul(
+      cold && hot ? Math.max(cold, hot) : null,
+      e.tolerance == null ? null : 1 + e.tolerance,
+      e.voltageFactor,
+    );
+    const voltageLimit = Math.min(
+      inverter.dcLimit ?? Infinity,
+      m.systemV ?? Infinity,
+    );
+    const maxSeries = Math.max(
+      1,
+      Math.min(e.series ?? 100, peak ? Math.floor(voltageLimit / peak) : 100),
+    );
+    const maxParallel = Math.min(e.parallel ?? 32, inverter.inputs ?? 1);
+    let needed = 0;
+    for (const group of groups.values())
+      needed += Math.ceil(group.length / (maxSeries * maxParallel));
+    const byTopology = Math.ceil(needed / (inverter.trackers ?? 1));
+    const counts = new Set([
+      1,
+      e.count,
+      first,
+      first + 1,
+      near,
+      near + 1,
+      byTopology,
+      byTopology + 1,
+    ]);
     for (const count of counts) {
       if (count > 500 || count > layout.panels.length) continue;
       const result = search(

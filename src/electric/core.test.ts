@@ -7,7 +7,7 @@ import {
   electrical,
   equipmentSchema,
 } from "./core";
-import { extract, parseRecords, stage } from "./imports";
+import { editDraft, extract, parseRecords, stage } from "./imports";
 
 const project = () =>
   ({ equipment: structuredClone(defaultEquipment) }) as Project;
@@ -123,6 +123,53 @@ describe("Electrical envelope", () => {
       tooFew.checks.find((c) => c.name === "String allocation")?.detail,
     ).toContain("16 / 23");
   });
+  it("treats user string and parallel maxima as upper bounds", () => {
+    const p = project(),
+      e = p.equipment;
+    Object.assign(e.inverter, { inputs: 2, trackers: 2, maxKw: 15 });
+    e.parallel = 2;
+    e.series = 16;
+    const r = electrical(p, layout(16));
+    expect(r.status).toBe("UNVERIFIED");
+    expect(r.allocation.map((x) => [x.series, x.parallel])).toEqual([
+      [8, 1],
+      [8, 1],
+    ]);
+    expect(r.peakVoc).toBe(420);
+  });
+  it("tries topology-driven inverter counts across independent exposures", () => {
+    const p = project(),
+      e = p.equipment;
+    e.inverter.trackers = 1;
+    e.inverter.kw = 30;
+    e.inverter.maxKw = 40;
+    const list = candidates(p, layout(8, 8, 8, 8));
+    const fit = list.find((x) => x.inverter === e.inverter && x.count === 4);
+    expect(fit?.result.status).toBe("UNVERIFIED");
+    expect(fit?.result.strings).toHaveLength(4);
+    const oneFace = candidates(p, layout(32)).find(
+      (x) => x.inverter === e.inverter && x.count === 3,
+    );
+    expect(oneFace?.result.status).toBe("UNVERIFIED");
+    expect(oneFace?.result.strings).toHaveLength(3);
+  });
+  it("rejects contradictory inverter windows and impossible thermal operating points", () => {
+    const p = project(),
+      e = p.equipment;
+    for (const patch of [{ start: 650 }, { fullMin: 120 }, { fullMax: 570 }])
+      expect(
+        equipmentSchema.safeParse({
+          ...e,
+          inverter: { ...e.inverter, ...patch },
+        }).success,
+      ).toBe(false);
+    e.module.betaVmp = 0.005;
+    expect(
+      electrical(p, layout(8)).checks.find(
+        (c) => c.name === "Temperature model",
+      )?.status,
+    ).toBe("FAIL");
+  });
   it("wires every panel once across six inverter units", () => {
     const p = project(),
       e = p.equipment;
@@ -226,6 +273,80 @@ describe("Equipment review", () => {
       stage(e, "module", read({ ...valid, revision: "B" })).modules.at(-1)
         ?.revision,
     ).toBe("B");
+  });
+  it("clears verification and stale PDF data when a reviewed value changes", () => {
+    const draft = extract(
+      [
+        { page: 2, line: "Pmax (W) 600" },
+        { page: 2, line: "Voc 50" },
+      ],
+      "module",
+      2,
+      1,
+      "demo.pdf",
+    );
+    const attested = editDraft(draft, { verified: true });
+    expect(attested.verified).toBe(true);
+    const edited = editDraft(attested, { wp: 620 });
+    expect(edited.verified).toBe(false);
+    expect(edited.references).not.toHaveProperty("wp");
+    expect(edited.references).toHaveProperty("voc.page", 2);
+  });
+  it("keeps ambiguous AC power units unknown and converts only explicit watt labels", () => {
+    const power = (s: string) =>
+      extract(
+        [{ page: 1, line: "Rated AC output power " + s }],
+        "inverter",
+        1,
+        1,
+        "demo.pdf",
+      ).kw;
+    expect(power("(W) 5000")).toBe(5);
+    expect(power("5 kW")).toBe(5);
+    expect(power("5000")).toBe(null);
+    expect(power("(MW) 5")).toBe(null);
+  });
+  it("decodes decimal and absolute temperature coefficients from labelled PDF rows", () => {
+    const read = (value: string) =>
+      extract(
+        [{ page: 1, line: "Temperature coefficient of Voc " + value }],
+        "module",
+        1,
+        1,
+        "demo.pdf",
+      );
+    expect(read("(1/°C) -.0025")).toMatchObject({
+      betaVoc: -0.0025,
+      vocUnit: "relative",
+    });
+    expect(read("(mV/°C) -125")).toMatchObject({
+      betaVoc: -0.125,
+      vocUnit: "V/C",
+    });
+    expect(read("-.25")).toMatchObject({ betaVoc: null });
+    expect(
+      extract([{ page: 1, line: "Pmax 0.62 kWp" }], "module", 1, 1, "demo.pdf")
+        .wp,
+    ).toBe(620);
+  });
+  it("rejects mismatched variant or temperature unit provenance in a saved project", () => {
+    const [record] = read(valid);
+    expect(
+      equipmentSchema.safeParse({ ...defaultEquipment, module: record })
+        .success,
+    ).toBe(true);
+    for (const patch of [
+      { region: "EU" },
+      { revision: "B" },
+      { name: "Variant-L" },
+      { vocUnit: "V/C" },
+    ])
+      expect(
+        equipmentSchema.safeParse({
+          ...defaultEquipment,
+          module: { ...record, ...patch },
+        }).success,
+      ).toBe(false);
   });
   it("isolates PDF model columns and pages and drops conflicting values", () => {
     const rows = [
