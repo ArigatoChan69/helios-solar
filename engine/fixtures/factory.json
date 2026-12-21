@@ -1,0 +1,22 @@
+{
+  "faces": [
+    {
+      "id": "roof",
+      "name": "Factory",
+      "points": [{"x":0,"y":0},{"x":86,"y":0},{"x":86,"y":46},{"x":0,"y":46}],
+      "plane": false,
+      "tilt": 0,
+      "azimuth": 180,
+      "setback": 0.4
+    }
+  ],
+  "obstacles": [],
+  "locked": [],
+  "width": 1.134,
+  "length": 2.382,
+  "target": 1000,
+  "orientation": "portrait",
+  "gap": 0.03,
+  "rowGap": 0.05,
+  "rackTilt": 0
+}

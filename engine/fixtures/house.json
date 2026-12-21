@@ -1,0 +1,31 @@
+{
+  "faces": [
+    {
+      "id": "roof",
+      "name": "Roof 01",
+      "points": [{"x":0,"y":0},{"x":10,"y":0},{"x":10,"y":7},{"x":0,"y":7}],
+      "plane": false,
+      "tilt": 15,
+      "azimuth": 180,
+      "setback": 0.4
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "tank",
+      "name": "Water tank",
+      "kind": "tank",
+      "height": 1.6,
+      "buffer": 0.25,
+      "points": [{"x":7.9,"y":0.85},{"x":9.15,"y":0.85},{"x":9.15,"y":2.1},{"x":7.9,"y":2.1}]
+    }
+  ],
+  "locked": [],
+  "width": 1.134,
+  "length": 2.382,
+  "target": 8,
+  "orientation": "portrait",
+  "gap": 0.03,
+  "rowGap": 0.05,
+  "rackTilt": 0
+}

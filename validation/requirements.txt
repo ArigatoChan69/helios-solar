@@ -1,0 +1,32 @@
+certifi==2026.11.20
+    # via requests
+charset-normalizer==3.5.3
+    # via requests
+h5py==3.16.0
+    # via pvlib
+idna==3.22
+    # via requests
+numpy==2.5.5
+    # via
+    #   h5py
+    #   pandas
+    #   pvlib
+    #   scipy
+pandas==3.1.2
+    # via pvlib
+pvlib==0.16.2
+    # via -r validation/requirements.in
+python-dateutil==4.0.0
+    # via pandas
+pytz==2026.6
+    # via pvlib
+requests==2.34.2
+    # via pvlib
+scipy==1.18.1
+    # via pvlib
+tzdata==2026.6
+    # via
+    #   pvlib
+    #   python-dateutil
+urllib3==2.8.1
+    # via requests
