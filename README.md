@@ -8,6 +8,15 @@ Start with the sample in **Site Designer**. Change the module count or drag the 
 
 **Your projects stay in this browser.** Save a private .helios export to move a design between the VM, the public site and another device. Open **Projects → Import .helios** in the destination browser. The public demo shares a web origin with other project sites under the same GitHub account. Keep confidential customer files in a dedicated local installation. Never post a project backup, address, bill or private plan in a public issue.
 
+## Locate a site with satellite imagery
+
+1. Select **Map & satellite** in the left panel, or **Site** on mobile. Open **Locate on map · Mapbox Satellite**.
+2. Enter coordinates or start from the displayed location. Paste your own [public Mapbox token](https://console.mapbox.com/account/access-tokens/) beginning with `pk.` and choose **Load satellite**. Restrict the token to the site origin `https://arigatochan69.github.io` where possible. Never use a secret token. Mapbox may charge for requests.
+3. Search for a public place, pan and zoom, then tap a point or drag the orange pin. Check the WGS84 latitude and longitude and select **Apply site settings**. The coordinates feed the solar model. Images can be offset. Check the point against a known reference.
+4. For roof dimensions import your own licensed plan and calibrate it. Selecting a location leaves existing drawings unchanged.
+
+The token is held only while the dialog is open. Browser network tools can see public tile URLs. The app excludes tokens and satellite tiles from project backups, offline manifests and reports.
+
 ## Run the studio
 
 The VM checkout is `/workspace/helios-solar`. Start in the repository root. The tested toolchain is Node 22.23.3, npm 10.9, Rust 1.99.0 and wasm-bindgen-cli 0.2.130. The CLI must match engine/Cargo.lock. If the target or CLI is missing, install the wasm32-unknown-unknown target for your Rust toolchain and the pinned CLI. For a project-local CLI installation use the ignored .local directory.

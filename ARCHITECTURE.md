@@ -33,7 +33,7 @@ The SVG omits interior cell lines at small scales or high counts. Three.js uses 
 
 ## Privacy and untrusted inputs
 
-Data stays in this browser unless a user chooses to export it. Optional navigation sends the selected area to OSM and a manually submitted public query to Photon only with consent. No customer material is sent to a language model. The optional companion accepts fixed explanation topics, validates payloads on both sides and keeps its provider key server-side. See [the gateway contract and operating limits](docs/ASSISTANT.md).
+Data stays in this browser unless a user chooses to export it. Optional navigation sends the selected area to OSM or Mapbox and a manually submitted public query to Photon. Mapbox Satellite requires a viewer-supplied public token. The token lives in dialog state, goes to the Mapbox raster endpoint in tile URLs and is excluded from the project schema, reports and service worker cache. Browser network tools can see those URLs. No customer material is sent to a language model. The optional companion accepts fixed explanation topics, validates payloads on both sides and keeps its provider key server-side. See [the gateway contract and operating limits](docs/ASSISTANT.md).
 
 Project input is limited to 14 MB. A local plan accepts JPEG, PNG or static WebP, up to 8 MB and 25 MP, with encoded dimensions checked before decoding. A normalized browser raster replaces the original metadata. No SVG, document script, arbitrary URL or macro is needed. Reviewed imports have separate size and row limits. PDF processing reads page text, and OCR uses packaged local assets. Browser-decoded documents should still come from trusted sources. Strict validation cannot establish that a document is genuine.
 

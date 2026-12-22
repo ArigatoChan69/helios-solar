@@ -39,3 +39,11 @@ After the private build the owner expressly requested a public website and a pub
 Pinned the manual deployment actions, added third-party notices for npm, Rust and OCR assets, linked notices from Projects and remapped build-machine paths in Wasm. Both release inputs stay disabled by default. Only static files are eligible for publication. The public demo is intended for non-confidential design studies. Export a private .helios backup for transfer between devices and origins. Recheck the [manual workflow](https://github.com/ArigatoChan69/helios-solar/actions/workflows/pages.yml) and verify public reachability after a release.
 
 Local release checks passed 18 Rust tests, 69 unit checks and 18 Chromium cases after the final build. The 1,000-panel factory interaction took 308 ms in that run. The new worker caches 38 static assets. The delivery includes no imported customer data or gateway secrets.
+
+## Satellite locator · 2026-12-22
+
+Added a user-supplied public Mapbox token to the site dialog. Satellite tiles are opt-in. Street maps and manual coordinates remain available independently. Tapping the map or dragging the marker selects geographic coordinates without restarting the map. A changed location requires site verification. The existing roof plan remains separate from the locator.
+
+The browser regression intercepts tile requests with a synthetic image, rejects a secret-style token, checks the XYZ request host, compares an off-centre point against an independent inverse Mercator calculation to six decimal places and verifies project and dialog token isolation. No real Mapbox account or billable token was used. Live imagery availability and real-world alignment need separate verification with the viewer's own account and landmarks.
+
+Production verification passed 69 unit tests and 19 Chromium tests in the release build. The browser suite took 38.2 s. The 1,000-panel factory took 291 ms in the full UI on this VM.

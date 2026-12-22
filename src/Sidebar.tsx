@@ -102,7 +102,10 @@ export function Tree({
           <span>
             {project.site.name}
             <small>
-              {project.site.lat.toFixed(4)}°, {project.site.lon.toFixed(4)}°
+              {project.site.lat.toFixed(6)}°, {project.site.lon.toFixed(6)}°
+            </small>
+            <small style={{ color: "#186488" }}>
+              {t("Map & satellite", "Peta dan satelit")}
             </small>
           </span>
           <ChevronRight />
